@@ -34,7 +34,7 @@ measures that tradeoff and tests whether the hidden messages can be detected.
 **Hypothesis:** LSB holds far more data but fails under even mild JPEG compression,
 while DCT survives moderate compression at lower capacity.
 
-See [TASKS.md](TASKS.md) for the milestone checklist.
+See [TASKS.md](TASKS.md) for the 7-day schedule and who owns what (Joshua: embedding & robustness, Amir: evaluation & detection).
 
 ## Layout
 
