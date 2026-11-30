@@ -29,7 +29,7 @@ def capacity_bits(shape) -> int:
     return (h // BLOCK) * (w // BLOCK)
 
 
-def embed(cover: np.ndarray, bits: np.ndarray, strength: float = 10.0) -> np.ndarray:
+def embed(cover: np.ndarray, bits: np.ndarray, strength: float = 25.0) -> np.ndarray:
     """Return a stego image with `bits` hidden in mid-frequency DCT coefficients."""
     raise NotImplementedError("TODO: DCT embedding (proposal step 2)")
 
