@@ -1,12 +1,13 @@
 """Simple error-correcting codes (Approach step 4, extension).
 
 Repetition (rate 1/r) and Hamming(7,4) (rate 4/7, fixes 1 error per 7-bit block).
-`protect` / `recover` wrap a payload so the length header is coded too; use them
-with a method's `embed_raw` / `extract_raw`.
+`protect` / `recover` add a repeated (majority-voted) length header and code the
+payload; use them with a method's `embed_raw` / `extract_raw`. The header gets the
+same protection for every code, so comparisons only measure the payload code.
 """
 import numpy as np
 
-from .payload import HEADER_BITS, add_header, read_header
+from .payload import ROBUST_HEADER_BITS, read_robust_header, robust_header
 
 # Systematic Hamming(7,4): codeword = [d1 d2 d3 d4 p1 p2 p3]
 _G = np.array([
@@ -59,15 +60,15 @@ CODES = {
 
 
 def protect(bits: np.ndarray, code: str) -> np.ndarray:
-    """Add the length header, then encode header + payload."""
-    return CODES[code][0](add_header(bits))
+    """Robust length header followed by the encoded payload."""
+    return np.concatenate([robust_header(len(bits)), CODES[code][0](bits)])
 
 
 def recover(raw: np.ndarray, code: str) -> np.ndarray:
-    """Decode everything read from the image, then use the (decoded) header."""
-    decoded = CODES[code][1](raw)
-    length = min(read_header(decoded), len(decoded) - HEADER_BITS)
-    return decoded[HEADER_BITS : HEADER_BITS + length]
+    """Read the header, decode the payload, and trim it to the stated length."""
+    length = read_robust_header(raw)
+    decoded = CODES[code][1](raw[ROBUST_HEADER_BITS:])
+    return decoded[: min(length, len(decoded))]
 
 
 def coded_length(n_payload_bits: int, code: str) -> int:

@@ -79,6 +79,22 @@ def main():
         ax.legend()
         fig.savefig(FIGS / f"ber_vs_{aname}.png", dpi=150)
         plt.close(fig)
+    # One summary figure with every attack, for the report
+    fig, axes = plt.subplots(1, len(SWEEPS), figsize=(4 * len(SWEEPS), 3.6), sharey=True)
+    for ax, aname in zip(axes, SWEEPS):
+        for mname in METHODS:
+            sel = [r for r in rows if r["attack"] == aname and r["method"] == mname]
+            levels = sorted({r["level"] for r in sel})
+            ax.plot(levels, [np.mean([r["ber"] for r in sel if r["level"] == l]) for l in levels], marker="o", label=mname)
+        ax.set(xlabel=xlabels.get(aname, aname), title=aname, ylim=(-0.02, 0.6))
+        ax.axhline(0.5, color="gray", ls=":", lw=1)
+        if aname == "jpeg":
+            ax.invert_xaxis()
+    axes[0].set_ylabel("bit error rate")
+    axes[-1].legend(fontsize=8)
+    fig.tight_layout()
+    fig.savefig(FIGS / "ber_summary.png", dpi=150)
+    plt.close(fig)
     print(f"wrote {len(rows)} rows")
 
 
