@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image
 from scipy.fft import dctn, idctn
 
-from .payload import HEADER_BITS, add_header, read_header
+from .payload import ROBUST_HEADER_BITS, read_robust_header, robust_header
 
 BLOCK = 8
 # Candidate mid-frequency coefficient pair; tune in experiments.
@@ -42,11 +42,19 @@ def _to_rgb(ycc: np.ndarray) -> np.ndarray:
 
 
 def _blocks(shape):
-    """Yield (row, col) top-left corners of full 8x8 blocks in raster order."""
-    h, w = shape[:2]
-    for r in range(0, h - h % BLOCK, BLOCK):
-        for c in range(0, w - w % BLOCK, BLOCK):
-            yield r, c
+    """Yield (row, col) pixel corners of full 8x8 blocks in "growing square" order.
+
+    Blocks are visited by shell k = max(block_row, block_col): first the top-left
+    block, then the 2x2 square around it, then 3x3, and so on. A block's position
+    in this order depends only on (row, col), never on the image width, so cropping
+    the bottom or right edge leaves the start of the message where the decoder
+    expects it. (Plain raster order breaks as soon as the width changes.)
+    Cropping the top or left edge shifts the 8x8 grid and is still not handled.
+    """
+    nr, nc = shape[0] // BLOCK, shape[1] // BLOCK
+    order = sorted(((max(r, c), r, c) for r in range(nr) for c in range(nc)))
+    for _, r, c in order:
+        yield r * BLOCK, c * BLOCK
 
 
 def embed(cover: np.ndarray, bits: np.ndarray, strength: float = 25.0) -> np.ndarray:
@@ -56,7 +64,8 @@ def embed(cover: np.ndarray, bits: np.ndarray, strength: float = 25.0) -> np.nda
     their mean +/- strength/2, so C[A] > C[B] means 1 and C[A] < C[B] means 0.
     Larger `strength` survives harsher JPEG at the cost of PSNR.
     """
-    return embed_raw(cover, add_header(bits), strength)
+    msg = np.concatenate([robust_header(len(bits)), np.asarray(bits, dtype=np.uint8)])
+    return embed_raw(cover, msg, strength)
 
 
 def embed_raw(cover: np.ndarray, msg: np.ndarray, strength: float = 25.0) -> np.ndarray:
@@ -93,5 +102,5 @@ def extract_raw(stego: np.ndarray) -> np.ndarray:
 def extract(stego: np.ndarray) -> np.ndarray:
     """Recover the payload bits from a stego image."""
     bits = extract_raw(stego)
-    length = min(read_header(bits), len(bits) - HEADER_BITS)  # header may be corrupted by attacks
-    return bits[HEADER_BITS : HEADER_BITS + length]
+    length = min(read_robust_header(bits), len(bits) - ROBUST_HEADER_BITS)
+    return bits[ROBUST_HEADER_BITS : ROBUST_HEADER_BITS + length]
