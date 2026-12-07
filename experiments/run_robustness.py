@@ -9,19 +9,27 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from stego import dct, lsb, metrics
+from stego import dct, ecc, lsb, metrics
 from stego.attacks import SWEEPS, load_image
 from stego.payload import text_to_bits
 
 COVERS = Path("data/covers")
 TABLES = Path("results/tables")
 FIGS = Path("results/figures")
-MESSAGE = "Hidden in plain sight! " * 4  # 736 bits: fits DCT capacity on small covers
+MESSAGE = "Hidden in plain sight! " * 3  # 552 bits: rep3-coded still fits DCT capacity on small covers
 
 # name -> (embed(cover, bits), extract(stego)); add DCT and ECC variants here
+def coded(method, code):
+    """Wrap a method's raw embed/extract with an error-correcting code (header is coded too)."""
+    return (lambda c, b: method.embed_raw(c, ecc.protect(b, code)),
+            lambda s: ecc.recover(method.extract_raw(s), code))
+
+
 METHODS = {
     "lsb1": (lambda c, b: lsb.embed(c, b, 1), lambda s: lsb.extract(s, 1)),
     "dct": (lambda c, b: dct.embed(c, b), dct.extract),
+    "dct+rep3": coded(dct, "rep3"),
+    "dct+ham74": coded(dct, "ham74"),
 }
 
 

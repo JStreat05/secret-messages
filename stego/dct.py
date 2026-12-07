@@ -56,8 +56,13 @@ def embed(cover: np.ndarray, bits: np.ndarray, strength: float = 25.0) -> np.nda
     their mean +/- strength/2, so C[A] > C[B] means 1 and C[A] < C[B] means 0.
     Larger `strength` survives harsher JPEG at the cost of PSNR.
     """
+    return embed_raw(cover, add_header(bits), strength)
+
+
+def embed_raw(cover: np.ndarray, msg: np.ndarray, strength: float = 25.0) -> np.ndarray:
+    """Embed `msg` exactly as given (no header added), one bit per block."""
     cover = np.asarray(cover, dtype=np.uint8)
-    msg = add_header(bits)
+    msg = np.asarray(msg, dtype=np.uint8)
     cap = capacity_bits(cover.shape)
     if len(msg) > cap:
         raise ValueError(f"payload {len(msg)} bits exceeds capacity {cap}")
