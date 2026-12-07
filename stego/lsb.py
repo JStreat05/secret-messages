@@ -15,8 +15,14 @@ def capacity_bits(shape, n_bits: int = 1) -> int:
 
 
 def embed(cover: np.ndarray, bits: np.ndarray, n_bits: int = 1) -> np.ndarray:
+    """Embed `bits` with a 32-bit length header."""
+    return embed_raw(cover, add_header(bits), n_bits)
+
+
+def embed_raw(cover: np.ndarray, msg: np.ndarray, n_bits: int = 1) -> np.ndarray:
+    """Embed `msg` exactly as given (no header added)."""
     cover = np.asarray(cover, dtype=np.uint8)
-    msg = add_header(bits)
+    msg = np.asarray(msg, dtype=np.uint8)
     if len(msg) > capacity_bits(cover.shape, n_bits):
         raise ValueError(f"payload {len(msg)} bits exceeds capacity {capacity_bits(cover.shape, n_bits)}")
     pad = (-len(msg)) % n_bits
@@ -29,10 +35,15 @@ def embed(cover: np.ndarray, bits: np.ndarray, n_bits: int = 1) -> np.ndarray:
     return flat.reshape(cover.shape)
 
 
-def extract(stego: np.ndarray, n_bits: int = 1) -> np.ndarray:
+def extract_raw(stego: np.ndarray, n_bits: int = 1) -> np.ndarray:
+    """Every embedded bit position, in embedding order (header + payload + unused)."""
     flat = np.asarray(stego, dtype=np.uint8).ravel()
     lows = flat & np.uint8((1 << n_bits) - 1)
-    bits = ((lows[:, None] >> np.arange(n_bits - 1, -1, -1)) & 1).astype(np.uint8).ravel()
+    return ((lows[:, None] >> np.arange(n_bits - 1, -1, -1)) & 1).astype(np.uint8).ravel()
+
+
+def extract(stego: np.ndarray, n_bits: int = 1) -> np.ndarray:
+    bits = extract_raw(stego, n_bits)
     length = read_header(bits)
     length = min(length, len(bits) - HEADER_BITS)  # header may be corrupted by attacks
     return bits[HEADER_BITS : HEADER_BITS + length]
