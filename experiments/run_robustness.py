@@ -9,26 +9,37 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from stego import lsb, metrics
+from stego import dct, lsb, metrics
 from stego.attacks import SWEEPS, load_image
 from stego.payload import text_to_bits
 
 COVERS = Path("data/covers")
 TABLES = Path("results/tables")
 FIGS = Path("results/figures")
-MESSAGE = "Hidden in plain sight! " * 20
+MESSAGE = "Hidden in plain sight! " * 4  # 736 bits: fits DCT capacity on small covers
 
 # name -> (embed(cover, bits), extract(stego)); add DCT and ECC variants here
 METHODS = {
     "lsb1": (lambda c, b: lsb.embed(c, b, 1), lambda s: lsb.extract(s, 1)),
+    "dct": (lambda c, b: dct.embed(c, b), dct.extract),
 }
+
+
+def load_covers():
+    """PNG covers from data/covers/, or built-in sample images if that folder is empty."""
+    paths = sorted(COVERS.glob("*.png"))
+    if paths:
+        return [(p.name, load_image(p)) for p in paths]
+    from skimage import data
+
+    print("data/covers/ has no PNGs, using scikit-image sample images")
+    return [("astronaut", data.astronaut()), ("coffee", data.coffee()), ("chelsea", data.chelsea())]
 
 
 def main():
     bits = text_to_bits(MESSAGE)
     rows = []
-    for path in sorted(COVERS.glob("*.png")):
-        cover = load_image(path)
+    for name, cover in load_covers():
         for mname, (emb, ext) in METHODS.items():
             stego = emb(cover, bits)
             for aname, (attack, levels) in SWEEPS.items():
@@ -38,20 +49,25 @@ def main():
                         ber = metrics.bit_error_rate(bits, ext(attacked))
                     except Exception:
                         ber = 1.0
-                    rows.append({"image": path.name, "method": mname, "attack": aname, "level": level, "ber": ber})
+                    rows.append({"image": name, "method": mname, "attack": aname, "level": level, "ber": ber})
     TABLES.mkdir(parents=True, exist_ok=True)
     FIGS.mkdir(parents=True, exist_ok=True)
     with (TABLES / "robustness.csv").open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["image", "method", "attack", "level", "ber"])
         w.writeheader()
         w.writerows(rows)
+    xlabels = {"jpeg": "JPEG quality (lower = harsher)", "resize": "resize scale", "noise": "noise sigma",
+               "brightness": "brightness factor", "crop": "fraction cropped"}
     for aname in SWEEPS:
         fig, ax = plt.subplots()
         for mname in METHODS:
             sel = [r for r in rows if r["attack"] == aname and r["method"] == mname]
             levels = sorted({r["level"] for r in sel})
             ax.plot(levels, [np.mean([r["ber"] for r in sel if r["level"] == l]) for l in levels], marker="o", label=mname)
-        ax.set(xlabel=aname, ylabel="bit error rate", title=f"BER vs {aname}")
+        ax.set(xlabel=xlabels.get(aname, aname), ylabel="bit error rate", title=f"Bit error rate vs {aname}", ylim=(-0.02, 0.6))
+        ax.axhline(0.5, color="gray", ls=":", lw=1)  # 0.5 = random guessing
+        if aname == "jpeg":
+            ax.invert_xaxis()
         ax.legend()
         fig.savefig(FIGS / f"ber_vs_{aname}.png", dpi=150)
         plt.close(fig)
