@@ -36,3 +36,18 @@ def add_header(bits: np.ndarray) -> np.ndarray:
 
 def read_header(bits: np.ndarray) -> int:
     return int(np.packbits(np.asarray(bits[:HEADER_BITS], dtype=np.uint8)).view(">u4")[0])
+
+
+# Robust header: each of the 32 length bits is repeated HEADER_REPEAT times and
+# majority-voted on read, so one flipped header bit can't lose the whole message.
+HEADER_REPEAT = 5
+ROBUST_HEADER_BITS = HEADER_BITS * HEADER_REPEAT
+
+
+def robust_header(n_bits: int) -> np.ndarray:
+    return np.repeat(add_header(np.zeros(n_bits, dtype=np.uint8))[:HEADER_BITS], HEADER_REPEAT)
+
+
+def read_robust_header(bits: np.ndarray) -> int:
+    votes = np.asarray(bits[:ROBUST_HEADER_BITS], dtype=np.uint8).reshape(HEADER_BITS, HEADER_REPEAT).sum(axis=1)
+    return read_header((votes > HEADER_REPEAT // 2).astype(np.uint8))
