@@ -1,0 +1,2 @@
+platform,dct_strength,ecc,original_payload_bits,encoded_payload_bits,image_psnr_db,image_ssim,raw_payload_errors,raw_payload_ber,corrected_payload_errors,corrected_payload_ber,message_recovered
+Instagram,40,"Hamming(7,4)",552,966,34.8692,0.9691,0,0.000000,0,0.000000,True
