@@ -1,84 +1,108 @@
-# Hidden in Plain Sight: Secret Messages Inside Images
+﻿# Hidden in Plain Sight: Secret Messages Inside Images
 
-ECE4580 final project by **Amir Winfield** and **Joshua Streat**.
+ECE 4580 final project by **Amir Winfield** and **Joshua Streat**.
 
-Steganography hides a message inside an image so nobody can tell it is there. Hiding
-in the **least significant bits (LSB)** of pixels is invisible and high-capacity but
-probably won't survive everyday processing like JPEG compression. Hiding in the
-**frequency (DCT) domain** should be more robust but holds less data. This project
-measures that tradeoff and tests whether the hidden messages can be detected.
+This project explores image steganography: hiding secret messages inside images. It implements two approaches: Least Significant Bit (LSB) embedding in the spatial domain and Discrete Cosine Transform (DCT) embedding in the frequency domain.
 
-## Plan
+LSB offers high capacity and minimal visual distortion but is vulnerable to JPEG compression. DCT embedding offers greater resistance to compression, with a trade-off in image quality and capacity. The project evaluates imperceptibility, capacity, robustness, error correction, and detectability.
 
-1. **LSB embedding** of text and small images in color photos (`stego/lsb.py`).
-2. **DCT embedding** by adjusting mid-frequency coefficients in 8x8 blocks, the same
-   blocks JPEG uses (`stego/dct.py`).
-3. **Attacks** on each stego image: JPEG (quality 90 down to 30), resizing, Gaussian
-   noise, brightness changes, cropping, and a real phone-app / social-media round trip
-   (`stego/attacks.py`).
-4. **Extension:** repetition or Hamming error-correcting codes, and how much robustness
-   they buy (`stego/ecc.py`).
-5. **Steganalysis:** chi-square / histogram attack to see whether each method can be
-   detected (`stego/steganalysis.py`).
+## Implemented Methods
 
-### What we measure
+1. **LSB embedding** - Hides text and image payloads in pixel values (`stego/lsb.py`).
+2. **DCT embedding** - Embeds data by adjusting mid-frequency coefficients in 8x8 image blocks (`stego/dct.py`).
+3. **Attack simulation** - Evaluates JPEG compression, resizing, Gaussian noise, brightness changes, and cropping (`stego/attacks.py`).
+4. **Error correction** - Implements repetition coding and Hamming(7,4) error correction (`stego/ecc.py`).
+5. **Steganalysis** - Uses chi-square analysis to investigate whether LSB embedding can be detected (`stego/steganalysis.py`).
 
-| Outcome | Metric | Where |
+## Evaluation
+
+| Outcome | Metric | Experiment |
 |---|---|---|
-| Imperceptibility | PSNR, SSIM (original vs. stego) | `experiments/run_imperceptibility.py` |
-| Capacity | bits hidden per pixel | `experiments/run_imperceptibility.py` |
-| Robustness | bit error rate vs. attack strength | `experiments/run_robustness.py` |
-| Detectability | chi-square embedding probability | `experiments/run_steganalysis.py` |
-| Demo | decode a message after posting and downloading | `experiments/demo.py` |
+| Imperceptibility | PSNR and SSIM | `experiments/run_imperceptibility.py` |
+| Capacity | Bits embedded per pixel | `experiments/run_imperceptibility.py` |
+| Robustness | Bit error rate under image attacks | `experiments/run_robustness.py` |
+| DCT strength trade-off | PSNR and JPEG bit error rate | `experiments/run_strength.py` |
+| Detectability | Chi-square analysis | `experiments/run_steganalysis.py` |
+| Social-media robustness | Message recovery after Instagram upload/download | `experiments/social_upload_test.py` |
 
-**Hypothesis:** LSB holds far more data but fails under even mild JPEG compression,
-while DCT survives moderate compression at lower capacity.
+## Project Structure
 
-See [TASKS.md](TASKS.md) for the 7-day schedule and who owns what (Joshua: embedding & robustness, Amir: evaluation & detection).
+- `stego/` - Core embedding, extraction, attack, metric, payload, error-correction, and steganalysis modules.
+- `experiments/` - Demonstration and evaluation scripts.
+- `tests/` - Unit and integration tests.
+- `data/covers/` - Cover images used in the experiments.
+- `data/stego/` - Prepared stego image for the Instagram test.
+- `data/attacked/` - Image downloaded after the Instagram upload.
+- `results/tables/` - Saved experimental CSV results.
+- `report/` - Final report, LaTeX source, figure-generation script, and figures.
 
-## Layout
+## Getting Started
 
-```
-stego/            core library
-  payload.py      text / image <-> bits, length header        (done)
-  lsb.py          spatial LSB embed / extract                 (done, reference)
-  dct.py          8x8 block DCT embed / extract               (TODO)
-  ecc.py          repetition (done), Hamming(7,4) (TODO)
-  attacks.py      JPEG, resize, noise, brightness, crop       (done)
-  metrics.py      PSNR, SSIM, bpp, bit error rate             (done)
-  steganalysis.py chi-square attack                           (TODO)
-experiments/      scripts that produce tables and figures
-tests/            pytest unit tests
-data/covers/      cover photos (not committed)
-data/payloads/    secret images / text (not committed)
-results/          generated tables and figures (not committed)
-notebooks/        exploration
-report/           final write-up
-docs/             references and notes
-```
-
-## Getting started
+Create and activate a virtual environment, then install the dependencies:
 
 ```bash
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+python -m venv .venv
+
+# Windows
+.venv\Scripts\activate
+
+# macOS/Linux
+source .venv/bin/activate
+
 pip install -r requirements.txt
+```
+
+Run the test suite:
+
+```bash
 python -m pytest
 ```
 
-Put a few lossless cover photos (PNG) in `data/covers/`, then:
+## Running the Experiments
+
+Run the evaluation scripts from the project root:
 
 ```bash
 python -m experiments.run_imperceptibility
 python -m experiments.run_robustness
-python -m experiments.demo hide data/covers/photo.png "meet at noon" stego.png
-python -m experiments.demo reveal stego.png
+python -m experiments.run_strength
+python -m experiments.run_steganalysis
 ```
 
-Covers must be saved as PNG for LSB; saving a stego image as JPEG is itself an attack.
+The scripts use the cover images in `data/covers/` and generate experimental tables and figures in `results/`.
+
+## LSB Demonstration
+
+The command-line demo uses LSB embedding by default:
+
+```bash
+python -m experiments.demo hide data/covers/cover1.png "meet at noon" data/stego/demo.png
+python -m experiments.demo reveal data/stego/demo.png
+```
+
+LSB is highly sensitive to JPEG compression. Use lossless PNG images for the LSB demonstration.
+
+## Instagram Robustness Test
+
+The social-media test uses DCT embedding at strength 40 with Hamming(7,4) error correction.
+
+Prepare and verify the image:
+
+```bash
+python -m experiments.social_upload_test prepare
+```
+
+Upload `data/stego/instagram_test.png` to Instagram, then save the downloaded image as `data/attacked/instagram_downloaded.jpg`.
+
+Evaluate the downloaded image:
+
+```bash
+python -m experiments.social_upload_test evaluate data/attacked/instagram_downloaded.jpg
+```
 
 ## References
 
-1. I. Cox, J. Kilian, F. T. Leighton, T. Shamoon, "Secure Spread Spectrum Watermarking for Multimedia," *IEEE Trans. Image Processing*, 1997.
-2. A. Westfeld, A. Pfitzmann, "Attacks on Steganographic Systems," *Information Hiding Workshop*, 1999.
-3. J. Fridrich, M. Goljan, R. Du, "Detecting LSB Steganography in Color and Gray-Scale Images," *IEEE Multimedia*, 2001.
+1. I. Cox, J. Kilian, F. T. Leighton, and T. Shamoon, "Secure Spread Spectrum Watermarking for Multimedia," *IEEE Transactions on Image Processing*, 1997.
+2. A. Westfeld and A. Pfitzmann, "Attacks on Steganographic Systems," *Information Hiding Workshop*, 1999.
+3. J. Fridrich, M. Goljan, and R. Du, "Detecting LSB Steganography in Color and Gray-Scale Images," *IEEE Multimedia*, 2001.
 4. G. K. Wallace, "The JPEG Still Picture Compression Standard," *Communications of the ACM*, 1991.
