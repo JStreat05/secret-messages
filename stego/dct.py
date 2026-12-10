@@ -1,10 +1,9 @@
-"""DCT-domain embedding in 8x8 blocks (Approach step 2).
+"""DCT-domain embedding in 8x8 blocks.
 
-Plan: convert to YCbCr, work on the Y channel, split into 8x8 blocks (the same
-grid JPEG uses), take the 2-D DCT of each block, and hide one bit per block by
-adjusting a pair of mid-frequency coefficients (e.g. (4,1) and (3,2)) so that
-their order encodes the bit, with a margin `strength` for robustness.
-See Cox et al. 1997 and Wallace 1991 in the proposal references.
+Converts to YCbCr, works on the Y channel, splits it into 8x8 blocks (the same
+grid JPEG uses), takes the 2-D DCT of each block, and hides one bit per block by
+setting the order of two mid-frequency coefficients, (4,1) and (3,2), with a
+margin `strength` for robustness. See the references in report/main.tex.
 """
 import numpy as np
 from PIL import Image
@@ -13,7 +12,7 @@ from scipy.fft import dctn, idctn
 from .payload import ROBUST_HEADER_BITS, read_robust_header, robust_header
 
 BLOCK = 8
-# Candidate mid-frequency coefficient pair; tune in experiments.
+# Mid-frequency coefficient pair (same JPEG quantization step, 22).
 COEFF_A = (4, 1)
 COEFF_B = (3, 2)
 

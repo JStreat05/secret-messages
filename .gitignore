@@ -7,13 +7,8 @@ venv/
 .pytest_cache/
 .ipynb_checkpoints/
 
-# Data and generated outputs (keep folders, not contents)
-data/covers/*
-data/payloads/*
-data/stego/
-data/attacked/
+# Generated outputs (cover images, Instagram test images and result tables are tracked)
 results/figures/*
-results/tables/*
 !**/.gitkeep
 
 # OS / editor

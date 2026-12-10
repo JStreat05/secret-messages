@@ -44,7 +44,8 @@ def brightness(img: np.ndarray, factor: float) -> np.ndarray:
 
 def crop(img: np.ndarray, fraction: float) -> np.ndarray:
     """Remove `fraction` of rows/cols from the bottom-right edge.
-    TODO: decide whether decoding should assume the top-left origin is preserved."""
+
+    The DCT block order is designed to survive this; top/left crops are not handled."""
     h, w = img.shape[:2]
     return img[: int(h * (1 - fraction)), : int(w * (1 - fraction))]
 

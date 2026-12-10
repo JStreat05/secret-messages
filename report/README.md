@@ -1,10 +1,8 @@
 # Final report (IEEE conference format)
 
-`main.tex` uses the IEEEtran conference class; `main.pdf` is the compiled draft.
-Red `[TODO: ...]` notes mark text that depends on Amir's results. Set
-`\showtodosfalse` in `main.tex` to hide them once they are filled in.
+`main.tex` uses the IEEEtran conference class; `main.pdf` is the compiled report.
 
-Rebuild figures and PDF from the repo root:
+Rebuild the figures and PDF from the repo root:
 
 ```bash
 python -m experiments.run_robustness

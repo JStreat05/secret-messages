@@ -1,8 +1,7 @@
-"""Spatial-domain least-significant-bit (LSB) embedding (Approach step 1).
+"""Spatial-domain least-significant-bit (LSB) embedding.
 
-Reference implementation: writes the payload into the lowest `n_bits` of each
-channel value, scanning pixels in raster order.
-TODO: optional keyed pseudo-random pixel order (harder to detect, see steganalysis).
+Writes the payload into the lowest `n_bits` of each channel value, scanning
+pixels in raster order.
 """
 import numpy as np
 

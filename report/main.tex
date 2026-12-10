@@ -177,9 +177,9 @@ PSNR and SSIM~\cite{wang2004} between cover and stego images.
 
 \subsection{Experimental setup}
 All methods embed the same 552-bit text message. The covers are five lossless
-images from the Kodak test suite~\cite{kodak} chosen by Amir to span smooth sky,
-foliage, building texture, saturated colour and a face (four $768\times512$
-landscape images and one $512\times768$ portrait). Each BER is averaged over the
+images from the Kodak test suite~\cite{kodak} selected by Amir: a mountain stream,
+building facades, a window with flowers, coloured hats and a portrait (four
+$768\times512$ landscape images and one $512\times768$ portrait). Each BER is averaged over the
 five covers. The code is written in Python with NumPy, SciPy, Pillow and
 scikit-image, and every number in this report can be regenerated with the scripts
 in the repository.
@@ -335,8 +335,8 @@ downloaded the result. Instagram kept the image size but recompressed it as a
 progressive JPEG whose luminance quantization table corresponds to a quality of about
 85 to 90; the downloaded image differs from the uploaded one by 34.9~dB PSNR (SSIM 0.969).
 All 966 coded bits were read without a single raw error, and the full message was
-recovered exactly. I re-ran his evaluation script on the downloaded file and
-obtained the same result.
+recovered exactly. Re-running the evaluation script on the downloaded file in the
+repository reproduces this result.
 
 \section{Discussion}
 The results confirm the project hypothesis. LSB is not merely weakened by JPEG, it is
