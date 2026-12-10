@@ -322,7 +322,9 @@ on every prefix, i.e.\ nothing was detected: such a small payload changes too fe
 values to equalize the histogram pairs. When LSB filled 25\% of its capacity, the
 full-channel p-value was still 0, but the best prefix p-value rose to 0.20--0.93
 (mean 0.66) for LSB-1 and 0.40--0.96 (mean 0.76) for LSB-2, peaking inside the embedded part of
-the image. This prefix score flags heavy LSB embedding but is exploratory
+the image. The higher LSB-2 score is partly a payload effect: 25\% of LSB-2's capacity
+is twice as many bits as 25\% of LSB-1's, and LSB-1 scored higher on 7 of the 15
+image channels. This prefix score flags heavy LSB embedding but is exploratory
 rather than a calibrated detection probability. The DCT stego images were never
 flagged, which is expected since the test targets LSB pair statistics and does not
 show that the DCT method is undetectable in general.
@@ -419,7 +421,7 @@ pp.~1673--1687, Dec. 1997.
 
 \bibitem{westfeld1999}
 A.~Westfeld and A.~Pfitzmann, ``Attacks on steganographic systems,'' in
-\emph{Proc. 3rd Int. Workshop Information Hiding}, LNCS vol.~1768, 1999,
+\emph{Information Hiding} (LNCS, vol.~1768). Berlin, Germany: Springer, 2000,
 pp.~61--76.
 
 \bibitem{fridrich2001}
