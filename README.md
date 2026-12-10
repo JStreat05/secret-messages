@@ -1,4 +1,4 @@
-﻿# Hidden in Plain Sight: Secret Messages Inside Images
+# Hidden in Plain Sight: Secret Messages Inside Images
 
 ECE 4580 final project by **Amir Winfield** and **Joshua Streat**.
 
@@ -28,7 +28,7 @@ LSB offers high capacity and minimal visual distortion but is vulnerable to JPEG
 ## Project Structure
 
 - `stego/` - Core embedding, extraction, attack, metric, payload, error-correction, and steganalysis modules.
-- `experiments/` - Demonstration and evaluation scripts.
+- `experiments/` - Evaluation scripts and a command-line example.
 - `tests/` - Unit and integration tests.
 - `data/covers/` - Cover images used in the experiments.
 - `data/stego/` - Prepared stego image for the Instagram test.
@@ -71,16 +71,16 @@ python -m experiments.run_steganalysis
 
 The scripts use the cover images in `data/covers/` and generate experimental tables and figures in `results/`.
 
-## LSB Demonstration
+## Command-line Example
 
-The command-line demo uses LSB embedding by default:
+Hide and reveal a message with LSB embedding:
 
 ```bash
 python -m experiments.demo hide data/covers/cover1.png "meet at noon" data/stego/demo.png
 python -m experiments.demo reveal data/stego/demo.png
 ```
 
-LSB is highly sensitive to JPEG compression. Use lossless PNG images for the LSB demonstration.
+LSB is highly sensitive to JPEG compression. Keep the stego image as a lossless PNG.
 
 ## Instagram Robustness Test
 
@@ -103,6 +103,6 @@ python -m experiments.social_upload_test evaluate data/attacked/instagram_downlo
 ## References
 
 1. I. Cox, J. Kilian, F. T. Leighton, and T. Shamoon, "Secure Spread Spectrum Watermarking for Multimedia," *IEEE Transactions on Image Processing*, 1997.
-2. A. Westfeld and A. Pfitzmann, "Attacks on Steganographic Systems," *Information Hiding Workshop*, 1999.
+2. A. Westfeld and A. Pfitzmann, "Attacks on Steganographic Systems," *Information Hiding*, LNCS 1768, Springer, 2000.
 3. J. Fridrich, M. Goljan, and R. Du, "Detecting LSB Steganography in Color and Gray-Scale Images," *IEEE Multimedia*, 2001.
 4. G. K. Wallace, "The JPEG Still Picture Compression Standard," *Communications of the ACM*, 1991.

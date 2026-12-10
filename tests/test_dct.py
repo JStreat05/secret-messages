@@ -1,4 +1,4 @@
-"""Tests for stego/dct.py. They fail until embed/extract are implemented.
+"""Tests for stego/dct.py.
 
 Run just these:  python -m pytest tests/test_dct.py -v
 """

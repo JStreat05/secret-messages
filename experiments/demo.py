@@ -1,7 +1,10 @@
-"""The fun demo: hide a message, post the image, download it, decode it.
+"""Command-line example: hide a text message in a PNG with LSB, then reveal it.
 
-  python -m experiments.demo hide  data/covers/photo.png "meet at noon" data/stego/photo_stego.png
-  python -m experiments.demo reveal data/attacked/photo_downloaded.jpg
+  python -m experiments.demo hide  data/covers/cover1.png "meet at noon" data/stego/demo.png
+  python -m experiments.demo reveal data/stego/demo.png
+
+LSB does not survive JPEG, so keep the stego image as PNG. For the DCT + Hamming
+social-media test, use experiments/social_upload_test.py.
 """
 import sys
 
@@ -9,7 +12,6 @@ from stego import lsb
 from stego.attacks import load_image, save_png
 from stego.payload import bits_to_text, text_to_bits
 
-# Switch to stego.dct (+ ECC) for the social-media round trip; LSB will not survive JPEG.
 METHOD = lsb
 
 
