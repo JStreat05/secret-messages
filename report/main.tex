@@ -1,27 +1,24 @@
-% Final project report, ECE4580 -- Joshua Streat
+% Final project report, ECE 4580 -- Joshua Streat
 % Build: cd report && pdflatex main && pdflatex main
 \documentclass[conference]{IEEEtran}
 \usepackage{cite}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{xcolor}
 \usepackage{url}
 
-% Placeholder marker for content that depends on Amir's results.
-% Search for \todo before submitting; set \showtodosfalse to hide them.
-\newif\ifshowtodos\showtodostrue
-\newcommand{\todo}[1]{\ifshowtodos{\color{red}[\textbf{TODO:} #1]}\fi}
-
 \graphicspath{{figures/}}
+
+\newcommand{\repourl}{\url{https://github.com/jstreat05/secret-messages}}
 
 \begin{document}
 
 \title{Hiding Secret Messages in Images:\\ Robust DCT-Domain Embedding Versus LSB Under JPEG and Other Attacks}
 
 \author{\IEEEauthorblockN{Joshua Streat}
-\IEEEauthorblockA{ECE4580 Final Project (team with Amir Winfield)\\
-\todo{school / department, email}}}
+\IEEEauthorblockA{ECE 4580 Final Project (team with Amir Winfield)\\
+Department of Electrical and Computer Engineering, Virginia Tech\\
+Code and data: \repourl}}
 
 \maketitle
 
@@ -33,13 +30,15 @@ the embedding and robustness half of a two-person project. I implemented a
 frequency-domain method that hides one bit in each $8\times8$ luminance block by
 ordering two mid-frequency DCT coefficients, a block order and repeated length header
 that survive cropping of the bottom and right edges, and two error-correcting codes
-(repetition-3 and Hamming(7,4)). I then measured bit error rate (BER) under JPEG
-compression, resizing, noise, brightness change and cropping. LSB is reduced to
-chance (BER $\approx 0.5$) by every attack except cropping, including JPEG at quality 90. The
-DCT method keeps BER below 0.5\% for JPEG quality 50 to 90 at a PSNR of 42.2~dB, and
-raising the embedding strength to 40 extends this to quality 30 at 40.6~dB. Error
-correction helped much less than expected, because JPEG errors appear as a sharp cliff
-rather than as scattered bit flips.
+(repetition-3 and Hamming(7,4)). I then measured bit error rate (BER) on five Kodak
+test images under JPEG compression, resizing, noise, brightness change and cropping.
+JPEG compression at every quality from 90 to 30 reduces LSB to chance (BER
+$\approx 0.5$). The DCT method keeps BER at or below 0.3\% for JPEG quality 50 to 90
+at a PSNR of 43.0~dB. Raising the embedding strength to 40 extends this to quality 30
+at 42.0~dB, and a message embedded this way survived a real Instagram upload and
+download without a single bit error. Error correction helped much less than
+expected, because JPEG errors appear as a sharp cliff rather than as scattered bit
+flips.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -69,9 +68,11 @@ Our project hypothesis was that \emph{LSB holds far more data but fails under ev
 mild JPEG compression, while a DCT method survives moderate compression at a lower
 capacity}. The project was split into two tracks. My track (embedding and
 robustness) covers the DCT method, error correction, and the robustness experiments.
-My teammate's track covers cover-image collection, imperceptibility and capacity
-measurements, chi-square steganalysis~\cite{westfeld1999,fridrich2001}, and a real social-media
-round trip; those results are referenced here only where needed.
+My teammate Amir Winfield's track covers the cover images, imperceptibility and
+capacity measurements, chi-square steganalysis~\cite{westfeld1999,fridrich2001}, and a
+real social-media round trip. His results are summarized in Sections~\ref{sec:imp}
+and~\ref{sec:detect} where they are needed to interpret mine. All code, data and
+result tables are available at \repourl.
 
 \subsection*{My contributions}
 \begin{itemize}
@@ -87,8 +88,9 @@ cannot lose the whole message.
 figures in this report.
 \end{itemize}
 The shared scaffold (payload encoding, LSB reference implementation, attack
-functions, metrics) was set up at the start of the project. \todo{Confirm with Amir
-how to describe the scaffold and anything else that was shared.}
+functions, metrics) was set up at the start of the project and used by both of us.
+The cover images, the PSNR/SSIM and capacity table, the steganalysis experiment and
+the Instagram test are Amir's work.
 
 \section{Methods}
 
@@ -100,7 +102,7 @@ giving a 160-bit header that tolerates up to two flips per header bit.
 
 \subsection{Baseline: LSB embedding}
 The LSB baseline replaces the lowest bit of each colour channel value, in raster
-order, with one message bit. Capacity is 3~bits per pixel, which is roughly 190 times
+order, with one message bit. Capacity is 3~bits per pixel (bpp), roughly 200 times
 the capacity of the DCT method below.
 
 \subsection{DCT-domain embedding}
@@ -133,7 +135,7 @@ block. The two positions have the same step (22) in the standard JPEG luminance
 quantization table~\cite{wallace1991}, so compression perturbs both coefficients by similar
 amounts and tends to preserve their order. A JPEG attack can flip a bit only if it
 moves the two coefficients by a combined amount greater than $s$. The capacity is
-one bit per 64 pixels, or about 0.016 bits per pixel.
+one bit per 64 pixels, or about 0.016~bpp.
 
 \subsection{Crop-tolerant block order}
 A raster scan of blocks depends on the image width: if columns are cropped, every
@@ -174,19 +176,20 @@ errors; BER $=0.5$ is equivalent to guessing. Image quality is measured by
 PSNR and SSIM~\cite{wang2004} between cover and stego images.
 
 \subsection{Experimental setup}
-All methods embed the same 552-bit text message. The experiments reported here use
-three standard colour test images from scikit-image (\emph{astronaut}, $512\times512$;
-\emph{coffee}, $400\times600$; \emph{chelsea}, $300\times451$), and each BER is
-averaged over the three. \todo{Re-run on Amir's cover set (data/covers/) and update
-the numbers and figures if they change.} The code is written in Python with NumPy,
-SciPy, Pillow and scikit-image, and all experiments are reproducible with the scripts
-in the project repository.
+All methods embed the same 552-bit text message. The covers are five lossless
+images from the Kodak test suite~\cite{kodak} chosen by Amir to span smooth sky,
+foliage, building texture, saturated colour and a face (four $768\times512$
+landscape images and one $512\times768$ portrait). Each BER is averaged over the
+five covers. The code is written in Python with NumPy, SciPy, Pillow and
+scikit-image, and every number in this report can be regenerated with the scripts
+in the repository.
 
 \section{Experimental Results}
 
-\subsection{Imperceptibility}
+\subsection{Imperceptibility and capacity}
+\label{sec:imp}
 Fig.~\ref{fig:example} shows a cover and its DCT stego image at the default strength
-$s=25$. The two are visually indistinguishable (PSNR 43.3~dB). The amplified difference
+$s=25$. The two are visually indistinguishable (PSNR 42.9~dB). The amplified difference
 image shows the embedding pattern in the top-left blocks that carry the message, and a
 fainter noise floor over the whole image. That floor comes from rounding during the
 RGB$\to$YCbCr$\to$RGB round trip, not from the hidden data, which is why PSNR stays near
@@ -195,60 +198,84 @@ RGB$\to$YCbCr$\to$RGB round trip, not from the hidden data, which is why PSNR st
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.8\textwidth]{embed_example.png}
-\caption{DCT embedding of the 552-bit message at strength 25. (a) Cover. (b) Stego
-image. (c) Absolute difference summed over channels, amplified 10$\times$: the message
-occupies the top-left blocks; the faint texture elsewhere is colour-conversion
-rounding.}
+\caption{DCT embedding of the 552-bit message at strength 25 in a Kodak cover. (a)
+Cover. (b) Stego image. (c) Absolute difference summed over channels, amplified
+10$\times$: the message occupies the top-left blocks; the faint texture elsewhere is
+colour-conversion rounding.}
 \label{fig:example}
 \end{figure*}
 
-\todo{Insert Amir's PSNR/SSIM/capacity table for LSB and DCT across the full cover
-set, or cite his report for it.}
+Table~\ref{tab:imp} summarizes Amir's imperceptibility and capacity measurements.
+For the same 552-bit message, LSB changes only a few hundred channel values and is
+far less visible than DCT, but both are well above 40~dB. The decisive difference is
+capacity: LSB-1 can carry about 1.18~Mbit in a $768\times512$ image, about 200 times
+more than the 5{,}984 payload bits available to the DCT method.
+
+\begin{table}[t]
+\caption{Imperceptibility and capacity, 552-bit message, 5 covers (Amir)}
+\label{tab:imp}
+\centering
+\begin{tabular}{@{}lccr@{}}
+\toprule
+Method & PSNR (dB) & SSIM & Max. capacity \\
+\midrule
+LSB, 1 bit/channel & 83.4 & 1.000 & 3.00 bpp \\
+LSB, 2 bits/channel & 77.9 & 1.000 & 6.00 bpp \\
+DCT, $s=25$ & 42.2--43.6 & 0.991--0.996 & 0.015 bpp \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Robustness of LSB versus DCT}
-Fig.~\ref{fig:summary} summarizes BER for all five attacks. LSB fails under every
-attack except cropping: its BER is 0.48 to 0.51 for JPEG at \emph{every} quality
-from 90 to 30, and it is near chance after noise of only $\sigma=1$ or a 10\%
-brightness change. LSB survives bottom-right cropping only because its message is
-stored in the first rows of the image.
+Fig.~\ref{fig:summary} summarizes BER for all five attacks. LSB fails under JPEG at
+\emph{every} quality from 90 to 30 (BER 0.49 to 0.51), and it is at chance after
+Gaussian noise of only $\sigma=1$. Its results for brightness and cropping are
+artifacts of where the message happens to sit. Each Kodak image has a one-pixel
+uniform grey border (value 99), and the 584 header and payload bits fit entirely in
+the first row of it. A bottom-right crop never touches that row, and a uniform
+brightness scale maps the two values 98 and 99 to two new values whose parity is
+either both preserved (factors 0.8 and 0.9, BER 0) or both swapped (factors 1.1 and
+1.2, BER 1.0, off the scale of Fig.~\ref{fig:summary}).
 
-The DCT method has BER at or below 0.003 for JPEG quality 50 to 90, for all noise
+The DCT method has BER at or below 0.004 for JPEG quality 50 to 90, for all noise
 levels, all brightness changes, resizing to 0.75 and 0.9, and every crop level tested.
-It begins to fail at JPEG quality 40 (BER 0.19) and is at chance at quality 30 (0.57),
-and resizing to half size gives BER 0.13.
+It begins to fail at JPEG quality 40 (BER 0.16) and quality 30 (0.33), and resizing to
+half size gives BER 0.11.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{ber_summary.png}
-\caption{Mean bit error rate across three covers for LSB (1 bit per channel), DCT
+\caption{Mean bit error rate over five Kodak covers for LSB (1 bit per channel), DCT
 ($s=25$), and DCT with repetition-3 and Hamming(7,4) codes, under five attacks. The
-dotted line at 0.5 is random guessing.}
+dotted line at 0.5 is random guessing. LSB's brightness curve reaches BER 1.0 for
+factors above 1 (see text).}
 \label{fig:summary}
 \end{figure*}
 
 \subsection{Effect of error correction}
 Table~\ref{tab:ecc} isolates the attack levels where uncoded DCT makes errors. Coding
-removes the small residual errors at mild attack levels (for example, brightness 1.2),
-and repetition-3 more than halves BER after resizing to 0.5. But at JPEG quality 40,
-both codes lower BER only from 0.19 to 0.14, and at quality 30 neither helps. Coding
-also \emph{hurts} under cropping: a coded message is 1.6 to 2.5 times longer, so it
-reaches further into the blocks that the crop removes.
+removes the small residual errors at mild attack levels (for example, brightness 1.2)
+and repetition-3 lowers BER moderately at JPEG quality 40 (0.16 to 0.11) and after
+resizing to 0.5 (0.11 to 0.09). Hamming(7,4) does not help at all in these harder
+cases and is slightly worse than no code at JPEG quality 40 and 30. Neither code makes
+quality 30 usable.
 
 \begin{table}[t]
-\caption{Mean BER at selected attack levels ($s=25$)}
+\caption{Mean BER at selected attack levels ($s=25$, 5 covers)}
 \label{tab:ecc}
 \centering
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 Attack & LSB & DCT & DCT+rep3 & DCT+Ham(7,4) \\
 \midrule
-JPEG $q=50$ & 0.481 & 0.003 & 0.002 & 0.005 \\
-JPEG $q=40$ & 0.494 & 0.189 & 0.136 & 0.139 \\
-JPEG $q=30$ & 0.487 & 0.566 & 0.520 & 0.560 \\
-Resize 0.5 & 0.474 & 0.130 & 0.056 & 0.134 \\
-Brightness 1.2 & 0.488 & 0.005 & 0.001 & 0.001 \\
-Crop 25\% & 0.000 & 0.000 & 0.205 & 0.057 \\
+JPEG $q=50$ & 0.499 & 0.003 & 0.000 & 0.003 \\
+JPEG $q=40$ & 0.508 & 0.158 & 0.111 & 0.172 \\
+JPEG $q=30$ & 0.500 & 0.329 & 0.279 & 0.341 \\
+Resize 0.5 & 0.493 & 0.106 & 0.085 & 0.128 \\
+Noise $\sigma=1$ & 0.525 & 0.000 & 0.000 & 0.000 \\
+Brightness 1.2 & 1.000$^\ast$ & 0.003 & 0.001 & 0.001 \\
 \bottomrule
+\multicolumn{5}{@{}l}{\footnotesize $^\ast$Border artifact; see Section III-B.}
 \end{tabular}
 \end{table}
 
@@ -256,97 +283,122 @@ Crop 25\% & 0.000 & 0.000 & 0.205 & 0.057 \\
 The strength $s$ directly trades quality for robustness (Fig.~\ref{fig:strength},
 Table~\ref{tab:strength}). Below $s=15$ the method does not reliably survive even
 quality 70. At the default $s=25$ it survives quality 50. At $s=40$ it survives quality 30
-with BER 0.008, at a PSNR of 40.6~dB and SSIM of 0.977, which is still well above the
-level usually considered visually transparent.
+with BER 0.005, at a PSNR of 42.0~dB and SSIM of 0.989, only 1.0~dB below the default
+strength.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{strength_tradeoff.png}
 \caption{Left: BER after JPEG compression versus embedding strength. Right: PSNR of
-the stego image versus strength.}
+the stego image versus strength. Mean of five covers.}
 \label{fig:strength}
 \end{figure}
 
 \begin{table}[t]
-\caption{Strength sweep: quality and BER after JPEG (mean of 3 covers)}
+\caption{Strength sweep: quality and BER after JPEG (mean of 5 covers)}
 \label{tab:strength}
 \centering
 \begin{tabular}{@{}rcccc@{}}
 \toprule
 $s$ & PSNR (dB) & SSIM & BER $q=50$ & BER $q=30$ \\
 \midrule
-5  & 43.6 & 0.993 & 0.416 & 0.647 \\
-15 & 43.0 & 0.991 & 0.284 & 0.619 \\
-25 & 42.2 & 0.986 & 0.003 & 0.566 \\
-30 & 41.7 & 0.984 & 0.001 & 0.528 \\
-40 & 40.6 & 0.977 & 0.000 & 0.008 \\
-50 & 39.6 & 0.970 & 0.000 & 0.003 \\
+5  & 43.8 & 0.997 & 0.525 & 0.447 \\
+15 & 43.5 & 0.996 & 0.398 & 0.396 \\
+25 & 43.0 & 0.993 & 0.003 & 0.329 \\
+30 & 42.7 & 0.992 & 0.001 & 0.258 \\
+40 & 42.0 & 0.989 & 0.001 & 0.005 \\
+50 & 41.2 & 0.985 & 0.000 & 0.001 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Detectability and real-world round trip}
-\todo{Summarize Amir's chi-square steganalysis results (detection probability for
-cover, LSB, and DCT stego images) and the social-media / phone-app upload test, or
-cite his report. State which DCT strength and code was used for the upload test and
-whether the message was recovered.}
+\label{sec:detect}
+Amir applied the Westfeld--Pfitzmann chi-square attack~\cite{westfeld1999} to each
+colour channel of the covers and of LSB and DCT stego images, both on the full
+channel and on growing prefixes of the raster scan. For the 552-bit message every
+method, and every clean cover, gave a p-value of essentially 0 on the full channel and
+on every prefix, i.e.\ nothing was detected: such a small payload changes too few
+values to equalize the histogram pairs. When LSB filled 25\% of its capacity, the
+full-channel p-value was still 0, but the best prefix p-value rose to 0.20--0.93
+(mean 0.66) for LSB-1 and 0.40--0.96 (mean 0.76) for LSB-2, peaking inside the embedded part of
+the image. This prefix score flags heavy LSB embedding but is exploratory
+rather than a calibrated detection probability. The DCT stego images were never
+flagged, which is expected since the test targets LSB pair statistics and does not
+show that the DCT method is undetectable in general.
+
+For the real-world test, Amir embedded the message with DCT at $s=40$ and
+Hamming(7,4) coding in a $768\times512$ cover, uploaded it to Instagram, and
+downloaded the result. Instagram kept the image size but recompressed it as a
+progressive JPEG whose luminance quantization table corresponds to a quality of about
+85 to 90; the downloaded image differs from the uploaded one by 34.9~dB PSNR (SSIM 0.969).
+All 966 coded bits were read without a single raw error, and the full message was
+recovered exactly. I re-ran his evaluation script on the downloaded file and
+obtained the same result.
 
 \section{Discussion}
 The results confirm the project hypothesis. LSB is not merely weakened by JPEG, it is
 erased: even quality 90 leaves only chance-level BER, because JPEG requantizes every
 pixel and the lowest bit becomes effectively random. It is equally fragile to small
-noise and brightness changes. LSB is suitable only when the stego image is guaranteed
-to travel as an untouched lossless file.
+noise, and its apparent survival of brightness changes and cropping in our data is a
+property of the image border, not of the method. LSB is suitable only when the stego
+image is guaranteed to travel as an untouched lossless file.
 
 The DCT method survives the processing a shared image typically receives (moderate JPEG,
-small resizes, colour adjustments) because it hides data in the coefficients JPEG
-preserves and encodes each bit as a relative order with a margin, rather than as an
-absolute value. Brightness scaling multiplies both coefficients by the same factor,
-which preserves their order; this explains why the method is almost immune to it. The
-price is capacity: one bit per $8\times8$ block, about 190 times less than LSB.
+small resizes, colour adjustments, and an actual Instagram round trip) because it hides
+data in the coefficients JPEG preserves and encodes each bit as a relative order with a
+margin, rather than as an absolute value. Brightness scaling multiplies both
+coefficients by the same factor, which preserves their order; this explains why the
+method is almost immune to it. The price is capacity, about 200 times less than LSB,
+and a lower (though still high) PSNR for small messages.
 
 The most surprising result is how little error correction helped. Hamming(7,4) can fix
 one error in seven bits, which is enough only when errors are rare and independent.
 JPEG errors behave differently: as quality drops, the quantization step for the
-chosen coefficients overtakes the margin $s$, and BER jumps from almost zero to 15--20\%
+chosen coefficients overtakes the margin $s$, and BER jumps from almost zero to 15\%
 within a single quality step. At that error rate most 7-bit codewords contain two or
-more errors, and the decoder ``corrects'' them to the wrong codeword. Errors are also
-clustered in particular image regions, which further violates the independence
-assumption. The practical lesson is that increasing the embedding strength is a far
-more effective use of distortion budget than adding redundancy: $s=40$ achieves
-reliable decoding at quality 30 for a loss of only 1.6~dB of PSNR, which no code
-tested here could do. A code with longer blocks and interleaving across the image
-(e.g., BCH or Reed-Solomon) would be needed to turn coding into a useful addition.
+more errors, and the decoder ``corrects'' them to the wrong codeword, which is why
+Hamming(7,4) can end up slightly worse than no code. Errors are also clustered in
+particular image regions, which further violates the independence assumption. The
+practical lesson is that increasing the embedding strength is a far more effective use
+of distortion budget than adding redundancy: $s=40$ achieves reliable decoding at
+quality 30 for a loss of only 1.0~dB of PSNR, which no code tested here could do. A
+code with longer blocks and interleaving across the image (e.g., BCH or Reed-Solomon)
+would be needed to make coding a useful addition. The Instagram test is consistent
+with this: the strength-40 embedding arrived with zero raw errors, so the Hamming code
+had nothing to correct.
 
-A related weakness is the header. If more than two of the five copies of a header
-bit flip, the decoded length is wrong, and the whole payload is misread; this is why
-BER can exceed 0.5 at quality 30 for some covers. Protecting the header more
-strongly than the payload would make failures more graceful.
+A related weakness is the header. If more than two of the five copies of a header bit
+flip, the decoded length is wrong and the whole payload is misread. Protecting the
+header more strongly than the payload would make failures more graceful.
 
 The method has three main limitations. First, cropping the top or left edge (or any
 crop not aligned to 8 pixels) shifts the block grid, so the decoder reads the wrong
 coefficients; recovering from this would require searching over the 64 grid offsets
 or adding a synchronization pattern. Second, resizing to half size is not survived,
-since it removes the mid-frequency content the method relies on. Third, the
-fixed coefficient pair and block order are not keyed, so anyone who knows the method
-can read or detect the message; a secret key controlling the block order would
-address this. \todo{Add how detectable the DCT method was in Amir's chi-square test
-and whether it relates to these limitations.}
+since it removes the mid-frequency content the method relies on; Instagram did not
+resize our $768\times512$ image, but it does downscale larger uploads, so a larger
+cover could fail. Third, the fixed coefficient pair and block order are not keyed, so
+anyone who knows the method can read the message, and the chi-square test says
+nothing about DCT-domain steganalysis. A secret key controlling the block order, and
+an evaluation with a DCT-aware detector, would address this.
 
 In future work I would add a synchronization search for arbitrary crops, adapt
-strength per block to local texture (more change where the eye is less sensitive), and
-test interleaved block codes.
+strength per block to local texture (more change where the eye is less sensitive),
+test interleaved block codes, and repeat the social-media test on more platforms and
+larger images.
 
 \section{Conclusion}
 I implemented a DCT-domain steganography method with a crop-tolerant block order, a
 robust header, and optional error correction, and compared it with LSB under five
-attacks. LSB was destroyed by all attacks except cropping, including high-quality
-JPEG. The DCT method decoded with BER below 0.5\% for JPEG quality 50 and above at
-42.2~dB PSNR, and at quality 30 when the strength was raised to 40. Simple error
-correction added little, because JPEG errors arrive as a cliff rather than as
-scattered bit flips, so embedding strength is the main lever for robustness.
+attacks on five Kodak images. JPEG at any quality and mild noise destroyed LSB. The
+DCT method decoded with BER of at most 0.3\% for JPEG quality 50 and above at 43.0~dB
+PSNR, and at quality 30 when the strength was raised to 40, a setting that also
+carried a message intact through Instagram. Simple error correction added little,
+because JPEG errors arrive as a cliff rather than as scattered bit flips, so embedding
+strength is the main lever for robustness.
 
-\begin{thebibliography}{9}
+\begin{thebibliography}{10}
 \bibitem{johnson1998}
 N.~F. Johnson and S.~Jajodia, ``Exploring steganography: Seeing the unseen,''
 \emph{Computer}, vol.~31, no.~2, pp.~26--34, Feb. 1998.
@@ -382,6 +434,10 @@ Tech. J.}, vol.~29, no.~2, pp.~147--160, Apr. 1950.
 Z.~Wang, A.~C. Bovik, H.~R. Sheikh, and E.~P. Simoncelli, ``Image quality
 assessment: From error visibility to structural similarity,'' \emph{IEEE Trans. Image
 Process.}, vol.~13, no.~4, pp.~600--612, Apr. 2004.
+
+\bibitem{kodak}
+Eastman Kodak Company, ``Kodak lossless true color image suite,'' [Online].
+Available: \url{https://r0k.us/graphics/kodak/}
 \end{thebibliography}
 
 \end{document}
